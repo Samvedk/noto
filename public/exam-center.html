@@ -357,7 +357,7 @@
 <script>
   /* ── ENGINE STATE ── */
   let activeExam = null, allExams = [], isChecking = false, isPreview = false;
-  let curPage = 1, totPages = 10, curPgType = 'lined';
+  let curPage = 1, totPages = 10, curPgType = 'lined', lastDW=0, lastDH=0;
   const KEY_EXAMS = 'noto_exams_v3';
 
   // Tools state (Parity with page.html)
@@ -433,6 +433,12 @@
     const dW = Math.round(PAGE_W*sc), dH = Math.round(PAGE_H*sc);
     const dpr = window.devicePixelRatio || 1;
     
+    if(lastDW>0&&lastDH>0){
+      const sx=dW/lastDW, sy=dH/lastDH;
+      const pg=activeExam.pages[curPage-1];
+      if(pg&&pg.strokes)pg.strokes.forEach(st=>{if(st.path)st.path=st.path.map(pt=>({x:pt.x*sx,y:pt.y*sy,...pt}))})
+    }
+    
     console.log(`Canvas Ready: ${dW}x${dH} (sc:${sc.toFixed(3)})`);
     const ps = document.getElementById('ps'); ps.style.width=dW+'px'; ps.style.height=dH+'px';
     [dwC,bgC,actC,memC].forEach(c=>{ c.width=dW*dpr; c.height=dH*dpr; c.style.width=dW+'px'; c.style.height=dH+'px'; });
@@ -441,6 +447,7 @@
     cScale = sc; baseX = (r.width-dW)/2; baseY = (r.height-dH)/2;
     applyZoom(); drawBg(); redraw();
     if (typeof renderRulers === 'function' && rulerActive) renderRulers();
+    lastDW=dW; lastDH=dH;
   }
 
   function applyZoom(){ const zc=document.getElementById('zc'); zc.style.left=(baseX+pX)+'px'; zc.style.top=(baseY+pY)+'px'; zc.style.transform='scale('+Z+')'; }

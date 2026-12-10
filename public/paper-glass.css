@@ -318,7 +318,9 @@ body::before {
 ════════════════════════════════════════════════════════════ */
 .pg-topbar {
   position: sticky;
-  top: 0;
+  top: env(safe-area-inset-top, 0);
+  touch-action: auto;
+  top: env(safe-area-inset-top, 0);
   z-index: 100;
   height: var(--topbar-h);
   display: flex;
@@ -330,6 +332,8 @@ body::before {
   -webkit-backdrop-filter: var(--glass-blur);
   border-bottom: 1px solid var(--glass-border);
   box-shadow: 0 1px 0 rgba(255,255,255,0.5) inset, var(--shadow-xs);
+  touch-action: auto;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .pg-topbar-left  { display: flex; align-items: center; gap: 14px; }
@@ -347,8 +351,11 @@ body::before {
    7. GLASS ICON BUTTONS
 ════════════════════════════════════════════════════════════ */
 .pg-icon-btn {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
+  touch-action: manipulation;
+  width: 44px;
+  height: 44px;
   border-radius: var(--r-full);
   border: 1px solid var(--glass-border);
   background: var(--glass-bg);
@@ -360,18 +367,23 @@ body::before {
   cursor: pointer;
   transition: all var(--dur) var(--ease);
   color: var(--ink-secondary);
+  touch-action: manipulation;
 }
 
 .pg-icon-btn:hover {
+  touch-action: manipulation;
   background: var(--paper-cream);
   border-color: var(--glass-border-strong);
   color: var(--ink-primary);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
   box-shadow: var(--shadow-sm);
+  touch-action: manipulation;
 }
 
 .pg-icon-btn:active {
+  touch-action: manipulation;
   transform: scale(0.95) translateY(0);
+  touch-action: manipulation;
 }
 
 .pg-icon-btn svg {
@@ -388,10 +400,12 @@ body::before {
    8. BACK BUTTON
 ════════════════════════════════════════════════════════════ */
 .pg-back-btn {
+  padding: 12px 20px;
+  touch-action: manipulation;
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 16px 8px 12px;
+  padding: 12px 20px;
   border-radius: var(--r-full);
   border: 1px solid var(--glass-border);
   background: var(--glass-bg);
@@ -404,6 +418,7 @@ body::before {
   cursor: pointer;
   transition: all var(--dur) var(--ease);
   letter-spacing: 0.01em;
+  touch-action: manipulation;
 }
 
 .pg-back-btn:hover {
@@ -421,6 +436,34 @@ body::before {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+
+
+/* ── TOUCH-DEVICE ADAPTATIONS ──
+   Target iPadOS/WKWebView pointer events and touch targets */
+@media (pointer: coarse) {
+  .pg-topbar {
+    padding: 0 20px;
+  }
+
+  .pg-icon-btn {
+  width: 44px;
+  height: 44px;
+  touch-action: manipulation;
+    width: 48px;
+    height: 48px;
+  }
+
+  .pg-back-btn {
+  padding: 12px 20px;
+  touch-action: manipulation;
+    padding: 14px 24px;
+  }
+
+  .pg-page-title {
+    font-size: 20px;
+  }
 }
 
 /* ════════════════════════════════════════════════════════════

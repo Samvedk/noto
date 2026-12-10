@@ -20,11 +20,11 @@
   // 3. Block drag on images, links, and other elements
   document.addEventListener('dragstart', e => e.preventDefault(), { passive: false });
 
-  // 4. Block double-tap zoom on iOS Safari (except on drawing canvas)
+  // 4. Block double-tap zoom on iOS Safari (except on drawing canvas and UI controls)
   let lastTouchEnd = 0;
   document.addEventListener('touchend', e => {
     const tag = (e.target.tagName || '').toLowerCase();
-    if (tag === 'canvas' || e.target.closest && (e.target.closest('.ca') || e.target.closest('.ps'))) return;
+    if (tag === 'canvas' || (e.target.closest && (e.target.closest('.ca') || e.target.closest('.ps') || e.target.closest('button, a, [role="button"], .dw-pill, .tb, .bb')))) return;
     const now = Date.now();
     if (now - lastTouchEnd <= 300) e.preventDefault();
     lastTouchEnd = now;
@@ -241,15 +241,34 @@ const notoDb = {
 
 // ── Migration Utility (localStorage -> IndexedDB) ─────────────
 async function notoMigrateIfNeeded() {
-  const keys = Object.keys(localStorage).filter(k => k.startsWith('noto_'));
+  // Session and runtime keys intended to stay in localStorage as plain strings
+  const sessionAndRuntimeKeys = new Set([
+    'noto_cur_grade',
+    'noto_cur_subject',
+    'noto_cur_notebook',
+    'noto_mode',
+    'noto_exam_lockdown'
+  ]);
+
+  const keys = Object.keys(localStorage).filter(k => k.startsWith('noto_') && !sessionAndRuntimeKeys.has(k));
   if (!keys.length) return;
   for (const k of keys) {
     try {
       const valText = localStorage.getItem(k);
-      const val = JSON.parse(valText);
+      if (!valText) continue;
+      let val;
+      try {
+        val = JSON.parse(valText);
+      } catch (_) {
+        // If not JSON, leave it or skip
+        continue;
+      }
+      if (typeof val !== 'object' || val === null) continue;
       await notoDb.set(k, val);
       localStorage.removeItem(k);
-    } catch (e) { console.error('Migration failed for key:', k, e); }
+    } catch (e) {
+      console.error('Migration failed for key:', k, e);
+    }
   }
 }
 
@@ -766,10 +785,16 @@ async function notoFactoryReset() {
 // Apply theme & run migration on startup
 (async function startup() {
   try {
+    // 1. Ensure IndexedDB is fully initialized before any migration
+    await notoDb.open();
+    
+    // 2. Run migration after DB is ready
     await notoMigrateIfNeeded();
     
-    // Default to B2B mode unconditionally
-    localStorage.setItem('noto_mode', 'b2b');
+    // 3. Default noto_mode to 'b2b' only if not already set from migrated data
+    if (!localStorage.getItem('noto_mode')) {
+      localStorage.setItem('noto_mode', 'b2b');
+    }
     
     const s = await notoLoadSettings();
     notoApplyTheme(s.theme);

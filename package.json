@@ -24,10 +24,17 @@
   "build": {
     "appId": "com.noto.b2b",
     "productName": "Noto",
-    "files": ["main.js", "preload.js", "public/**/*", "package.json"],
+    "files": [
+      "main.js",
+      "preload.js",
+      "public/**/*",
+      "package.json"
+    ],
     "linux": {
       "target": "deb",
-      "arch": ["arm64"],
+      "arch": [
+        "arm64"
+      ],
       "category": "Education"
     },
     "mac": {
@@ -37,5 +44,9 @@
   "devDependencies": {
     "electron": "^41.0.3",
     "electron-builder": "^26.0.0"
+  },
+  "dependencies": {
+    "@capacitor/cli": "^8.3.0",
+    "@capacitor/ios": "^8.5.2"
   }
 }
