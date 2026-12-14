@@ -3532,7 +3532,7 @@
       buildPenP(); buildTextP(); buildShP(); buildErP();
       updBmBtn();
       document.getElementById('bmpanel').classList.remove('open');
-      if(S.handedness === 'left') { document.querySelector('.dtb').classList.add('to-right'); }
+      if(S.handedness === 'left') { document.querySelector('.ftb').classList.add('to-right'); }
       if(S.autoDateStamp){const pg=getPg(curPage);if(!pg.stamps||!pg.stamps.length){const st={id:'ds_'+Date.now(),date:notoFormatDate(notoTodayISO()),label:'',x:40,y:40};pg.stamps=[st];renderStamp(st);}}
       await initMaterial();
     });
