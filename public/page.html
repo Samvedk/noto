@@ -453,17 +453,64 @@
     .smp-viewer {
       flex: 1;
       overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
       padding: 10px;
       display: flex;
       align-items: flex-start;
-      justify-content: center;
+      justify-content: flex-start;
       background: rgba(0,0,0,0.02);
     }
-    .smp-viewer img {
-      max-width: 100%;
+    .smp-zoom-stage {
+      width: 100%;
+      flex-shrink: 0;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform-origin: top left;
+    }
+    .smp-viewer img,
+    .smp-viewer canvas {
+      width: 100%;
+      max-width: none;
       height: auto;
       border-radius: 8px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      display: block;
+    }
+    .smp-zoom-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--g100, #f4f4f4);
+      border-radius: 9999px;
+      padding: 3px;
+    }
+    .smp-zoom-btn {
+      min-width: 36px;
+      min-height: 36px;
+      padding: 0 8px;
+      border: none;
+      background: var(--white, #fff);
+      border-radius: 9999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--ff);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--black, #0a0a0a);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+      touch-action: manipulation;
+    }
+    .smp-zoom-btn.pct {
+      min-width: 48px;
+      font-size: 12px;
+      font-weight: 600;
+      background: transparent;
+      box-shadow: none;
     }
     .smp-skeleton {
       width: 100%;
@@ -945,14 +992,21 @@
       </div>
       <div class="smp-head">
         <span class="smp-title">📚 Study Material</span>
-        <div style="display:flex;align-items:center;gap:8px;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+          <div class="smp-zoom-controls">
+            <button class="smp-zoom-btn" id="smpZoomOutBtn" onclick="smpZoomStep(-0.25)" title="Zoom Out">−</button>
+            <button class="smp-zoom-btn pct" id="smpZoomPctBtn" onclick="smpZoomReset()" title="Reset Zoom">100%</button>
+            <button class="smp-zoom-btn" id="smpZoomInBtn" onclick="smpZoomStep(0.25)" title="Zoom In">+</button>
+          </div>
           <button class="smp-hand-btn" id="smpHandBtn" onclick="toggleHandednessQuick()" title="Switch Left / Right Side">⇄ Left</button>
           <button class="smp-close" onclick="toggleMaterialPanel()" title="Close Split View">✕</button>
         </div>
       </div>
-      <div class="smp-viewer">
-        <img id="smpImg" src="" alt="Study Material" />
-        <canvas id="smpPdfCanvas" style="display:none;max-width:100%;height:auto;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.1);"></canvas>
+      <div class="smp-viewer" id="smpViewer">
+        <div class="smp-zoom-stage" id="smpZoomStage">
+          <img id="smpImg" src="" alt="Study Material" />
+          <canvas id="smpPdfCanvas" style="display:none;"></canvas>
+        </div>
       </div>
       <div class="smp-nav">
         <button class="smp-nav-btn" id="smpPrevBtn" onclick="smpPrev()">◀ Prev</button>
@@ -3708,7 +3762,7 @@
           if (renderSeq !== _matRenderSeq) return;
           const baseVp = pdfPage.getViewport({ scale: 1 });
           const targetW = Math.max((viewer ? viewer.clientWidth - 20 : 400), 320);
-          const dpr = Math.min(window.devicePixelRatio || 2, 2.5);
+          const dpr = Math.min((window.devicePixelRatio || 2) * Math.max(_matZoom, 1), 3.5);
           const scale = (targetW * dpr) / Math.max(baseVp.width, 1);
           const viewport = pdfPage.getViewport({ scale });
           pdfCanvas.width = Math.round(viewport.width);
@@ -3768,6 +3822,92 @@
       _matPage = clamped - 1;
       renderMatPage();
     }
+
+    // ── Study Material Zoom & Pan (Buttons + Pinch + Trackpad) ──
+    let _matZoom = 1.0;
+    const MAT_ZMIN = 0.5, MAT_ZMAX = 4.0;
+    let _matPdfZoomTimer = null;
+
+    function applyMatZoom(newZoom, focalX, focalY) {
+      const viewer = document.getElementById('smpViewer');
+      const stage  = document.getElementById('smpZoomStage');
+      const pctBtn = document.getElementById('smpZoomPctBtn');
+      const oldZoom = _matZoom;
+      _matZoom = Math.max(MAT_ZMIN, Math.min(MAT_ZMAX, newZoom));
+      if (pctBtn) pctBtn.textContent = Math.round(_matZoom * 100) + '%';
+      if (!stage || !viewer) return;
+
+      const ratio = _matZoom / Math.max(oldZoom, 0.01);
+      const rect = viewer.getBoundingClientRect();
+      const fx = typeof focalX === 'number' ? (focalX - rect.left) : (viewer.clientWidth / 2);
+      const fy = typeof focalY === 'number' ? (focalY - rect.top) : (viewer.clientHeight / 2);
+      const prevLeft = viewer.scrollLeft;
+      const prevTop  = viewer.scrollTop;
+
+      stage.style.width = (_matZoom * 100).toFixed(1) + '%';
+      if (_matZoom <= 1.0) {
+        viewer.scrollLeft = 0;
+        if (_matZoom < 1.0) viewer.scrollTop = 0;
+      } else {
+        viewer.scrollLeft = Math.max(0, (prevLeft + fx) * ratio - fx);
+        viewer.scrollTop  = Math.max(0, (prevTop + fy) * ratio - fy);
+      }
+
+      // Re-render PDF crisply after zoom settles
+      clearTimeout(_matPdfZoomTimer);
+      const cur = _matEntries[_matPage];
+      if (cur && cur.type === 'pdfPage') {
+        _matPdfZoomTimer = setTimeout(() => { renderMatPage(); }, 180);
+      }
+    }
+
+    function smpZoomStep(delta) {
+      applyMatZoom(_matZoom + delta);
+    }
+
+    function smpZoomReset() {
+      applyMatZoom(1.0);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const viewer = document.getElementById('smpViewer');
+      if (!viewer) return;
+      let pinchingMat = false, startDist = 0, startZoom = 1.0;
+
+      function touchDist(t1, t2) {
+        return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+      }
+
+      viewer.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          pinchingMat = true;
+          startDist = touchDist(e.touches[0], e.touches[1]);
+          startZoom = _matZoom;
+        }
+      }, { passive: true });
+
+      viewer.addEventListener('touchmove', (e) => {
+        if (pinchingMat && e.touches.length === 2 && startDist > 0) {
+          e.preventDefault();
+          const d = touchDist(e.touches[0], e.touches[1]);
+          const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          applyMatZoom(startZoom * (d / startDist), mx, my);
+        }
+      }, { passive: false });
+
+      viewer.addEventListener('touchend', (e) => {
+        if (e.touches.length < 2) pinchingMat = false;
+      }, { passive: true });
+
+      viewer.addEventListener('wheel', (e) => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          const factor = e.deltaY > 0 ? 0.92 : 1.08;
+          applyMatZoom(_matZoom * factor, e.clientX, e.clientY);
+        }
+      }, { passive: false });
+    });
   </script>
 
   <!-- ── INIT ── -->
