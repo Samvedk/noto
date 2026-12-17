@@ -270,10 +270,10 @@
     .sv-dot.saved{background:#27ae60;}
 
     /* Page type menu */
-    .ptm{position:fixed;bottom:calc(var(--bbh)+6px);left:14px;background:var(--white);border:1.5px solid var(--g200);border-radius:var(--r12);box-shadow:var(--sh);padding:5px;z-index:300;min-width:160px;display:none;}
+    .ptm{position:fixed;bottom:calc(var(--bbh) + env(safe-area-inset-bottom,0px) + 8px);left:14px;background:var(--white);border:1.5px solid var(--g200);border-radius:var(--r12);box-shadow:var(--sh);padding:8px;z-index:350;min-width:240px;display:none;touch-action:manipulation;}
     .ptm.show{display:block;animation:mUp .18s ease;}
     @keyframes mUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-    .pt-opt{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:var(--r8);font-size:12px;font-weight:400;color:var(--black);cursor:pointer;transition:background .15s;}
+    .pt-opt{display:flex;align-items:center;gap:10px;min-height:44px;padding:11px 14px;border-radius:var(--r8);font-size:14px;font-weight:500;color:var(--black);cursor:pointer;transition:background .15s;touch-action:manipulation;}
     .pt-opt:hover{background:var(--g100);}
     .pt-opt.on{background:var(--black);color:var(--white);}
 
@@ -412,18 +412,39 @@
       gap: 6px;
     }
     .smp-close {
-      width: 26px;
-      height: 26px;
+      min-width: 40px;
+      min-height: 40px;
       border: none;
-      background: rgba(0,0,0,0.05);
+      background: rgba(0,0,0,0.06);
       border-radius: 50%;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       transition: var(--transition-fast);
-      font-size: 12px;
+      font-size: 15px;
       color: var(--text-muted);
+      touch-action: manipulation;
+    }
+    .smp-hand-btn {
+      min-height: 40px;
+      padding: 0 14px;
+      border: 1.5px solid var(--g200, #e0e0e0);
+      background: var(--white, #fff);
+      border-radius: 9999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--black, #0a0a0a);
+      touch-action: manipulation;
+      transition: var(--ease);
+    }
+    .smp-hand-btn:hover {
+      background: var(--g100, #f4f4f4);
+      border-color: var(--g400, #b0b0b0);
     }
     .smp-close:hover {
       background: rgba(0,0,0,0.1);
@@ -468,23 +489,25 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       background: var(--bg-paper);
     }
     .smp-nav-btn {
       flex: 1;
+      min-height: 44px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 8px 16px;
+      padding: 10px 16px;
       border: 1.5px solid var(--border-color);
       border-radius: 99px;
       background: var(--bg-paper);
-      font-size: 12px;
-      font-weight: 500;
+      font-size: 14px;
+      font-weight: 600;
       color: var(--text-muted);
       cursor: pointer;
       transition: var(--transition-fast);
+      touch-action: manipulation;
     }
     .smp-nav-btn:hover:not(:disabled) {
       border-color: var(--text-main);
@@ -494,12 +517,54 @@
       opacity: 0.3;
       cursor: not-allowed;
     }
+    .smp-jump-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .smp-jump-input {
+      width: 56px;
+      min-height: 40px;
+      padding: 4px 6px;
+      border: 1.5px solid var(--g300, #d0d0d0);
+      border-radius: 10px;
+      background: var(--white, #fff);
+      color: var(--black, #0a0a0a);
+      font-family: var(--ff);
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+      outline: none;
+      touch-action: manipulation;
+    }
+    .smp-jump-input:focus {
+      border-color: var(--black, #0a0a0a);
+    }
+    .smp-jump-go {
+      min-height: 40px;
+      padding: 0 12px;
+      border: 1.5px solid var(--g300, #d0d0d0);
+      border-radius: 10px;
+      background: var(--g100, #f4f4f4);
+      color: var(--black, #0a0a0a);
+      font-family: var(--ff);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .smp-jump-go:hover {
+      background: var(--black, #0a0a0a);
+      color: var(--white, #fff);
+      border-color: var(--black, #0a0a0a);
+    }
     .smp-page-indicator {
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 600;
       color: var(--text-main);
-      min-width: 50px;
-      text-align: center;
+      min-width: 34px;
+      text-align: left;
     }
 
     .bmp-head{padding:16px 14px 12px;border-bottom:1px solid var(--g200);display:flex;align-items:center;justify-content:space-between;}
@@ -520,12 +585,13 @@
     .bm-sub{font-size:10px;color:var(--g400);}
     .bm-empty{text-align:center;padding:36px 16px;color:var(--g400);font-size:12px;line-height:1.7;}
 
-    /* Focus mode */
+    /* Lock mode */
     body.focus .tb{transform:translateY(-100%);opacity:0;pointer-events:none;}
     body.focus .bb{transform:translateY(100%);opacity:0;pointer-events:none;}
     body.focus .dtb{opacity:0;pointer-events:none;}
-    .focus-hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:7px 16px;border-radius:var(--r99);z-index:9999;opacity:0;pointer-events:none;transition:opacity .3s;}
-    body.focus .focus-hint{opacity:1;}
+    .lock-exit-btn{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);min-height:44px;padding:10px 22px;background:rgba(18,18,18,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;font-family:var(--ff);font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,.18);border-radius:var(--r99);z-index:9999;opacity:0;pointer-events:none;cursor:pointer;touch-action:manipulation;transition:opacity .25s,transform .15s;box-shadow:0 8px 24px rgba(0,0,0,.22);}
+    .lock-exit-btn:active{transform:translateX(-50%) scale(.96);}
+    body.focus .lock-exit-btn{opacity:1;pointer-events:all;}
 
     /* ── DEEP WORK TIMER ── */
     .dw-pill{display:flex;align-items:center;gap:6px;padding:5px 14px;border-radius:var(--r99);border:1.5px solid var(--g200);background:var(--white);font-family:var(--ff);font-size:11px;font-weight:600;color:var(--g500);cursor:pointer;transition:var(--ease);user-select:none;}
@@ -725,14 +791,16 @@
     .ruler-v-canvas{display:block;height:100%;width:28px;}
 
     /* ── LINE SPACING (page type sub-option) ── */
-    .ls-picker{display:flex;gap:5px;margin-top:8px;padding-top:8px;border-top:1px solid var(--g200);}
-    .ls-opt{flex:1;padding:5px 0;border:1.5px solid var(--g200);border-radius:var(--r8);background:var(--g50);font-size:9px;font-weight:700;text-align:center;color:var(--g500);cursor:pointer;transition:var(--ease);}
+    .ls-section{margin-top:10px;padding-top:10px;border-top:1px solid var(--g200);}
+    .ls-label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--g500);margin-bottom:6px;padding:0 4px;}
+    .ls-picker{display:flex;gap:8px;}
+    .ls-opt{flex:1;min-height:42px;padding:10px 8px;border:1.5px solid var(--g200);border-radius:var(--r8);background:var(--g50);font-size:12px;font-weight:700;text-align:center;color:var(--g500);cursor:pointer;transition:var(--ease);display:flex;align-items:center;justify-content:center;touch-action:manipulation;}
     .ls-opt:hover,.ls-opt.on{border-color:var(--black);background:var(--g100);color:var(--black);}
   </style>
 </head>
 <body>
   <div class="transition-overlay" id="transitionOverlay"></div>
-  <div class="focus-hint">✦ Double-tap stylus to exit focus &nbsp;|&nbsp; 🍅 Tap timer to toggle Pomodoro</div>
+  <button class="lock-exit-btn" id="lockExitBtn" onclick="toggleFocus()">🔓 Exit Lock Mode</button>
   <div id="erCur"></div>
   <div class="zoom-badge" id="zoomBadge">100%</div>
 
@@ -877,8 +945,8 @@
       </div>
       <div class="smp-head">
         <span class="smp-title">📚 Study Material</span>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <button class="smp-close" id="smpHandBtn" onclick="toggleHandednessQuick()" title="Switch Left / Right Side" style="width:auto;padding:0 9px;border-radius:9999px;font-size:11px;font-weight:600;">⇄</button>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="smp-hand-btn" id="smpHandBtn" onclick="toggleHandednessQuick()" title="Switch Left / Right Side">⇄ Left</button>
           <button class="smp-close" onclick="toggleMaterialPanel()" title="Close Split View">✕</button>
         </div>
       </div>
@@ -888,7 +956,11 @@
       </div>
       <div class="smp-nav">
         <button class="smp-nav-btn" id="smpPrevBtn" onclick="smpPrev()">◀ Prev</button>
-        <span class="smp-page-indicator" id="smpPage">1 / 1</span>
+        <div class="smp-jump-wrap">
+          <input class="smp-jump-input" id="smpPageInput" type="number" inputmode="numeric" min="1" value="1" aria-label="Jump to page number" onchange="smpJumpTo(this.value)" onkeydown="if(event.key==='Enter'){this.blur();smpJumpTo(this.value);}" onfocus="this.select()" />
+          <span class="smp-page-indicator" id="smpPage">/ 1</span>
+          <button class="smp-jump-go" id="smpJumpGoBtn" onclick="smpJumpTo(document.getElementById('smpPageInput').value)" title="Go to page">Go</button>
+        </div>
         <button class="smp-nav-btn" id="smpNextBtn" onclick="smpNext()">Next ▶</button>
       </div>
     </div>
@@ -941,7 +1013,7 @@
         <button class="ib" id="bmBtn" onclick="openBmM()" title="Bookmark"><svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span class="bm-dot"></span></button>
         <button class="ib" onclick="toggleBmP()" title="All Bookmarks"><svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button>
         <button class="ib" onclick="togglePomoWidget()" title="Pomodoro Timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
-        <button class="ib" onclick="toggleFocus()" title="Focus Mode"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
+        <button class="ib" onclick="toggleFocus()" title="Lock Mode"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button>
       </div>
     </header>
 
@@ -1038,10 +1110,13 @@
       <div class="pt-opt"    data-t="cornell" onclick="setPgType('cornell')">Cornell</div>
       <div class="pt-opt"    data-t="index"   onclick="setPgType('index')">📑 Index</div>
       <div class="pt-opt"    data-t="title"   onclick="setPgType('title')">🏷 Title</div>
-      <div class="ls-picker" id="lsPicker">
-        <div class="ls-opt on" data-ls="30" onclick="setLineSpacing(30)">Narrow</div>
-        <div class="ls-opt"    data-ls="36" onclick="setLineSpacing(36)">Normal</div>
-        <div class="ls-opt"    data-ls="44" onclick="setLineSpacing(44)">Wide</div>
+      <div class="ls-section">
+        <div class="ls-label">Line Spacing</div>
+        <div class="ls-picker" id="lsPicker">
+          <div class="ls-opt on" data-ls="30" onclick="setLineSpacing(30)">Narrow</div>
+          <div class="ls-opt"    data-ls="36" onclick="setLineSpacing(36)">Normal</div>
+          <div class="ls-opt"    data-ls="44" onclick="setLineSpacing(44)">Wide</div>
+        </div>
       </div>
     </div>
   </div>
@@ -1523,26 +1598,10 @@
         return pt;
     }
 
-    // ── Double-tap stylus to exit focus mode ──
-    let _focusTapTime = 0, _focusTapX = 0, _focusTapY = 0;
-
     dwC.addEventListener('pointerdown', e => {
       if(pinching) return;
 
       const tNow = Date.now();
-
-      // ── Double-tap exits focus mode ──
-      if(document.body.classList.contains('focus')) {
-        const dx = Math.abs(e.clientX - _focusTapX);
-        const dy = Math.abs(e.clientY - _focusTapY);
-        if(tNow - _focusTapTime < 380 && dx < 44 && dy < 44) {
-          document.body.classList.remove('focus');
-          notoToast('Focus mode off');
-          _focusTapTime = 0;
-          return; // Block drawing on the second tap
-        }
-        _focusTapTime = tNow; _focusTapX = e.clientX; _focusTapY = e.clientY;
-      }
 
       // Palm Rejection & Stylus Priority
       if (e.pointerType === 'pen') {
@@ -2438,14 +2497,12 @@
     }
   </script>
 
-  <!-- ── FOCUS MODE ── -->
+  <!-- ── LOCK MODE ── -->
   <script>
-    // Focus toggle (toolbar button only — palm touches no longer exit focus)
     function toggleFocus(){
       document.body.classList.toggle('focus');
-      if(document.body.classList.contains('focus')) notoToast('Focus mode — double-tap stylus to exit');
+      notoToast(document.body.classList.contains('focus') ? 'Lock mode on' : 'Lock mode off');
     }
-    // NOTE: click-based exit removed; double-tap stylus detection is in pointerdown handler above
   </script>
 
   <!-- ── RIPPLE EFFECT FOR TOOL BUTTONS ── -->
@@ -3632,7 +3689,12 @@
 
       const entry = _matEntries[_matPage];
       const pageCount = _matEntries.length;
-      indicator.textContent = (_matPage + 1) + ' / ' + pageCount;
+      const pageInput = document.getElementById('smpPageInput');
+      if (pageInput) {
+        pageInput.value = (_matPage + 1);
+        pageInput.max = pageCount;
+      }
+      indicator.textContent = '/ ' + pageCount;
       if (prevBtn) prevBtn.disabled = _matPage <= 0;
       if (nextBtn) nextBtn.disabled = _matPage >= pageCount - 1;
 
@@ -3691,6 +3753,20 @@
       if (_matPage < _matEntries.length - 1) {
         _matPage++; renderMatPage();
       }
+    }
+
+    function smpJumpTo(rawVal) {
+      const total = _matEntries.length;
+      const pageInput = document.getElementById('smpPageInput');
+      if (!total) return;
+      const parsed = parseInt(rawVal, 10);
+      if (isNaN(parsed)) {
+        if (pageInput) pageInput.value = (_matPage + 1);
+        return;
+      }
+      const clamped = Math.max(1, Math.min(parsed, total));
+      _matPage = clamped - 1;
+      renderMatPage();
     }
   </script>
 
