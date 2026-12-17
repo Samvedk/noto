@@ -309,12 +309,29 @@
     .smp.open {
       transform: translateX(0);
     }
+
+    /* Left-handed mode: Study Material docks on the RIGHT side */
+    body.left-handed .smp {
+      left: auto;
+      right: 0;
+      border-right: none;
+      border-left: 1.5px solid var(--g200, #e0e0e0);
+      transform: translateX(100%);
+      box-shadow: -4px 0 24px rgba(0,0,0,0.06);
+    }
+    body.left-handed .smp.open {
+      transform: translateX(0);
+    }
     
     /* Apple-style Split View Layout: Canvas partition shrinks and shifts */
     body.split-active .app {
       margin-left: var(--smp-width);
       width: calc(100% - var(--smp-width));
-      transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), margin-right 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    body.left-handed.split-active .app {
+      margin-left: 0;
+      margin-right: var(--smp-width);
     }
     /* Disable transitions during live drag for instant 60fps tracking */
     body.split-resizing .smp,
@@ -337,6 +354,10 @@
       touch-action: none;
       user-select: none;
       -webkit-user-select: none;
+    }
+    body.left-handed .smp-resizer {
+      right: auto;
+      left: -14px;
     }
     .smp-resizer-pill {
       width: 5px;
@@ -856,10 +877,14 @@
       </div>
       <div class="smp-head">
         <span class="smp-title">📚 Study Material</span>
-        <button class="smp-close" onclick="toggleMaterialPanel()" title="Close Split View">✕</button>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="smp-close" id="smpHandBtn" onclick="toggleHandednessQuick()" title="Switch Left / Right Side" style="width:auto;padding:0 9px;border-radius:9999px;font-size:11px;font-weight:600;">⇄</button>
+          <button class="smp-close" onclick="toggleMaterialPanel()" title="Close Split View">✕</button>
+        </div>
       </div>
       <div class="smp-viewer">
         <img id="smpImg" src="" alt="Study Material" />
+        <canvas id="smpPdfCanvas" style="display:none;max-width:100%;height:auto;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.1);"></canvas>
       </div>
       <div class="smp-nav">
         <button class="smp-nav-btn" id="smpPrevBtn" onclick="smpPrev()">◀ Prev</button>
@@ -1025,6 +1050,7 @@
 
   <script src="js/renderer.js"></script>
   <script src="js/keyboard.js"></script>
+  <script src="js/pdf.min.js"></script>
 
   <!-- ── SESSION & META ── -->
   <script>
@@ -3325,17 +3351,125 @@
     });
   </script>
 
-  <!-- ── B2B STUDY MATERIAL PANEL (LAZY LOADED) ── -->
+  <!-- ── B2B STUDY MATERIAL PANEL (LAZY LOADED + PDF.JS) ── -->
   <script>
+    if (window.pdfjsLib && pdfjsLib.GlobalWorkerOptions) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'js/pdf.worker.min.js';
+    }
+
     let _materialMeta = { pageCount: 0 };
     let _matPage      = 0;
     let _matPageCache = {};
+    let _matEntries   = [];
+    let _matExpandedDb = {};
+    let _matRenderSeq = 0;
+
+    function _rebuildMatEntries() {
+      const count = (_materialMeta && _materialMeta.pageCount) || 0;
+      _matEntries = [];
+      _matExpandedDb = {};
+      for (let i = 0; i < count; i++) {
+        _matEntries.push({ type: 'db', dbIndex: i });
+      }
+    }
+
+    function _base64ToUint8Array(dataUrl) {
+      const idx = dataUrl.indexOf(',');
+      const b64 = idx >= 0 ? dataUrl.slice(idx + 1) : dataUrl;
+      const bin = atob(b64);
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    async function _expandPdfEntryIfNeeded(entryIdx) {
+      const entry = _matEntries[entryIdx];
+      if (!entry || entry.type !== 'db') return;
+      const subjectId = notoGetCurrentSubject();
+      if (!_matPageCache[entry.dbIndex]) {
+        const fetched = await notoLoadMaterialPage(subjectId, entry.dbIndex);
+        if (fetched) _matPageCache[entry.dbIndex] = fetched;
+      }
+      const page = _matPageCache[entry.dbIndex];
+      if (!page || !page.data || !page.data.startsWith('data:application/pdf') || _matExpandedDb[entry.dbIndex]) {
+        return;
+      }
+      if (typeof pdfjsLib === 'undefined') return;
+      try {
+        const bytes = _base64ToUint8Array(page.data);
+        const pdfDoc = await pdfjsLib.getDocument({
+          data: bytes,
+          disableAutoFetch: true,
+          disableStream: true
+        }).promise;
+        const numPages = pdfDoc.numPages || 1;
+        const expanded = [];
+        for (let p = 1; p <= numPages; p++) {
+          expanded.push({ type: 'pdfPage', dbIndex: entry.dbIndex, pdfDoc, pdfPageNum: p });
+        }
+        _matExpandedDb[entry.dbIndex] = true;
+        _matEntries.splice(entryIdx, 1, ...expanded);
+      } catch (err) {
+        console.error('Failed to decode stored PDF:', err);
+      }
+    }
+
+    function applyHandedness(handedness) {
+      const isLeft = handedness === 'left';
+      document.body.classList.toggle('left-handed', isLeft);
+      const ftb = document.querySelector('.ftb');
+      if (ftb) ftb.classList.toggle('to-right', isLeft);
+      const handBtn = document.getElementById('smpHandBtn');
+      if (handBtn) {
+        handBtn.textContent = isLeft ? '⇄ Right' : '⇄ Left';
+        handBtn.title = isLeft ? 'Left-handed (Panel on Right) — tap to switch' : 'Right-handed (Panel on Left) — tap to switch';
+      }
+      if (document.body.classList.contains('split-active')) {
+        if (typeof recenterCanvas === 'function') recenterCanvas();
+        setTimeout(() => {
+          if (typeof initCanvas === 'function') initCanvas();
+        }, 320);
+      }
+    }
+
+    async function syncHandednessFromSettings() {
+      try {
+        const S = await notoLoadSettings();
+        applyHandedness((S && S.handedness) || 'right');
+      } catch (_) {}
+    }
+
+    async function toggleHandednessQuick() {
+      const next = document.body.classList.contains('left-handed') ? 'right' : 'left';
+      applyHandedness(next);
+      try { localStorage.setItem('noto_handedness', next); } catch (_) {}
+      try { await notoUpdateSetting('handedness', next); } catch (_) {}
+      if (typeof notoToast === 'function') {
+        notoToast(next === 'left' ? 'Left-handed: Study Material on Right' : 'Right-handed: Study Material on Left');
+      }
+    }
+
+    window.addEventListener('pageshow', syncHandednessFromSettings);
+    window.addEventListener('focus', syncHandednessFromSettings);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncHandednessFromSettings();
+    });
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'noto_handedness' && e.newValue) {
+        applyHandedness(e.newValue);
+      }
+    });
 
     async function initMaterial() {
       try {
         const subjectId = notoGetCurrentSubject();
         if (!subjectId) return;
         _materialMeta = await notoLoadMaterialMeta(subjectId);
+        _rebuildMatEntries();
+        if (_matEntries.length > 0) {
+          await _expandPdfEntryIfNeeded(0);
+        }
         const btn = document.getElementById('btnStudyMat');
         if (btn) {
           // Always show the button so split-screen layout is accessible
@@ -3392,7 +3526,8 @@
         }
         
         const winW = window.innerWidth;
-        let pct = (clientX / winW) * 100;
+        const isLeft = document.body.classList.contains('left-handed');
+        let pct = isLeft ? ((winW - clientX) / winW) * 100 : (clientX / winW) * 100;
 
         // Apple-style magnetic snap near 50%, 33.3%, 66.7%
         if (Math.abs(pct - 50) < 3.5) {
@@ -3445,7 +3580,7 @@
 
       if (isOpen) {
         document.getElementById('bmpanel').classList.remove('open');
-        if (_materialMeta && _materialMeta.pageCount > 0) {
+        if (_matEntries.length > 0 || (_materialMeta && _materialMeta.pageCount > 0)) {
           renderMatPage();
         }
       }
@@ -3459,26 +3594,30 @@
     async function renderMatPage() {
       const viewer    = document.querySelector('.smp-viewer');
       const img       = document.getElementById('smpImg');
+      const pdfCanvas = document.getElementById('smpPdfCanvas');
       const indicator = document.getElementById('smpPage');
       const prevBtn   = document.getElementById('smpPrevBtn');
       const nextBtn   = document.getElementById('smpNextBtn');
       if (!img || !indicator) return;
 
-      const subjectId = notoGetCurrentSubject();
-      const pageCount = _materialMeta.pageCount || 0;
-      indicator.textContent = (_matPage + 1) + ' / ' + pageCount;
-      if (prevBtn) prevBtn.disabled = _matPage <= 0;
-      if (nextBtn) nextBtn.disabled = _matPage >= pageCount - 1;
+      const renderSeq = ++_matRenderSeq;
+      if (_matEntries.length === 0 && _materialMeta && _materialMeta.pageCount > 0) {
+        _rebuildMatEntries();
+      }
+      if (_matEntries.length === 0) {
+        indicator.textContent = '0 / 0';
+        if (prevBtn) prevBtn.disabled = true;
+        if (nextBtn) nextBtn.disabled = true;
+        return;
+      }
 
-      // Check in-memory page cache
-      if (_matPageCache[_matPage]) {
-        img.style.display = 'block';
-        img.src = _matPageCache[_matPage].data;
-        const skel = document.getElementById('smpSkeleton');
-        if (skel) skel.remove();
-      } else {
-        // Show skeleton shimmer loading state
+      if (_matPage >= _matEntries.length) _matPage = _matEntries.length - 1;
+      if (_matPage < 0) _matPage = 0;
+
+      const currentEntry = _matEntries[_matPage];
+      if (currentEntry && currentEntry.type === 'db') {
         img.style.display = 'none';
+        if (pdfCanvas) pdfCanvas.style.display = 'none';
         let skel = document.getElementById('smpSkeleton');
         if (!skel && viewer) {
           skel = document.createElement('div');
@@ -3487,22 +3626,59 @@
           skel.textContent = 'Loading page ' + (_matPage + 1) + '...';
           viewer.appendChild(skel);
         }
+        await _expandPdfEntryIfNeeded(_matPage);
+        if (renderSeq !== _matRenderSeq) return;
+      }
 
-        // Fetch single page on demand
-        const page = await notoLoadMaterialPage(subjectId, _matPage);
+      const entry = _matEntries[_matPage];
+      const pageCount = _matEntries.length;
+      indicator.textContent = (_matPage + 1) + ' / ' + pageCount;
+      if (prevBtn) prevBtn.disabled = _matPage <= 0;
+      if (nextBtn) nextBtn.disabled = _matPage >= pageCount - 1;
+
+      const activeSkel = document.getElementById('smpSkeleton');
+      if (activeSkel) activeSkel.remove();
+
+      if (entry && entry.type === 'pdfPage' && pdfCanvas) {
+        img.style.display = 'none';
+        try {
+          const pdfPage = await entry.pdfDoc.getPage(entry.pdfPageNum);
+          if (renderSeq !== _matRenderSeq) return;
+          const baseVp = pdfPage.getViewport({ scale: 1 });
+          const targetW = Math.max((viewer ? viewer.clientWidth - 20 : 400), 320);
+          const dpr = Math.min(window.devicePixelRatio || 2, 2.5);
+          const scale = (targetW * dpr) / Math.max(baseVp.width, 1);
+          const viewport = pdfPage.getViewport({ scale });
+          pdfCanvas.width = Math.round(viewport.width);
+          pdfCanvas.height = Math.round(viewport.height);
+          const ctx = pdfCanvas.getContext('2d');
+          await pdfPage.render({ canvasContext: ctx, viewport }).promise;
+          if (renderSeq !== _matRenderSeq) return;
+          pdfCanvas.style.display = 'block';
+        } catch (err) {
+          console.error('PDF page render error:', err);
+        }
+      } else if (entry) {
+        if (pdfCanvas) pdfCanvas.style.display = 'none';
+        const subjectId = notoGetCurrentSubject();
+        if (!_matPageCache[entry.dbIndex]) {
+          const fetched = await notoLoadMaterialPage(subjectId, entry.dbIndex);
+          if (renderSeq !== _matRenderSeq) return;
+          if (fetched) _matPageCache[entry.dbIndex] = fetched;
+        }
+        const page = _matPageCache[entry.dbIndex];
         if (page) {
-          _matPageCache[_matPage] = page;
           img.src = page.data;
           img.style.display = 'block';
         }
-        const activeSkel = document.getElementById('smpSkeleton');
-        if (activeSkel) activeSkel.remove();
       }
 
-      // Pre-fetch next page in background for seamless navigation
-      if (_matPage + 1 < pageCount && !_matPageCache[_matPage + 1]) {
-        notoLoadMaterialPage(subjectId, _matPage + 1).then(p => {
-          if (p) _matPageCache[_matPage + 1] = p;
+      // Pre-fetch next page in background if it is an uncached DB entry
+      const nextEntry = _matEntries[_matPage + 1];
+      if (nextEntry && nextEntry.type === 'db' && !_matPageCache[nextEntry.dbIndex]) {
+        const subjectId = notoGetCurrentSubject();
+        notoLoadMaterialPage(subjectId, nextEntry.dbIndex).then(p => {
+          if (p) _matPageCache[nextEntry.dbIndex] = p;
         });
       }
     }
@@ -3512,7 +3688,7 @@
     }
 
     function smpNext() {
-      if (_materialMeta && _matPage < _materialMeta.pageCount - 1) {
+      if (_matPage < _matEntries.length - 1) {
         _matPage++; renderMatPage();
       }
     }
@@ -3532,7 +3708,7 @@
       buildPenP(); buildTextP(); buildShP(); buildErP();
       updBmBtn();
       document.getElementById('bmpanel').classList.remove('open');
-      if(S.handedness === 'left') { document.querySelector('.ftb').classList.add('to-right'); }
+      applyHandedness(S.handedness || 'right');
       if(S.autoDateStamp){const pg=getPg(curPage);if(!pg.stamps||!pg.stamps.length){const st={id:'ds_'+Date.now(),date:notoFormatDate(notoTodayISO()),label:'',x:40,y:40};pg.stamps=[st];renderStamp(st);}}
       await initMaterial();
     });
